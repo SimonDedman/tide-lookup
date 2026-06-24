@@ -26,3 +26,16 @@ def test_predict_heights_bahamas():
     rng = np.nanmax(z) - np.nanmin(z)
     assert 0.6 < rng < 1.6, f"tide range {rng:.3f} m out of expected band"
     assert resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e6 < 2000
+
+
+def test_cache_coverage_widening():
+    # Regression: a narrow region must not stale-cache and starve a later wider call.
+    import numpy as np, datetime
+    cache = tempfile.mkdtemp()
+    ep = datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc)
+    t = (datetime.datetime(2023, 3, 20, 16, 0, tzinfo=datetime.timezone.utc) - ep).total_seconds()
+    # narrow call near BRUV 070
+    tide_fes.predict_heights([-77.7], [24.43], [t], SRC, cache)
+    # wider call: a point ~1.3 deg away (different Andros corner) must be finite
+    z = tide_fes.predict_heights([-77.7, -78.6], [24.43, 25.4], [t, t], SRC, cache)
+    assert np.isfinite(z).all(), f"widened bbox returned NaN: {z}"

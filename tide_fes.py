@@ -24,15 +24,27 @@ def _bounds_360(bounds):
     return to360(lon0), to360(lon1), la0, la1
 
 
-def ensure_region(bounds, src_dir, cache_dir, buffer=0.5):
-    """Crop each FES2022 constituent to `bounds` (lon_min, lon_max, lat_min, lat_max
-    in -180..180 degrees) into <cache_dir>/fes2022b/ocean_tide_20241025/. Idempotent:
-    skips constituents already present. Returns cache_dir."""
-    src_dir = pathlib.Path(src_dir)
-    out_dir = pathlib.Path(cache_dir) / "fes2022b" / "ocean_tide_20241025"
-    out_dir.mkdir(parents=True, exist_ok=True)
+def _region_key(bounds, buffer):
+    """Round bounds (0..360 lon) OUT to whole degrees + buffer. The rounded box is
+    BOTH the crop window and the cache key, so a cached region is guaranteed to cover
+    any point set whose bbox maps to the same key (correct idempotency)."""
     lon0, lon1, la0, la1 = _bounds_360(bounds)
-    lon0 -= buffer; lon1 += buffer; la0 -= buffer; la1 += buffer
+    import math
+    w = int(math.floor(lon0 - buffer)); e = int(math.ceil(lon1 + buffer))
+    s = int(math.floor(la0 - buffer)); n = int(math.ceil(la1 + buffer))
+    return f"r_{w}_{e}_{s}_{n}", (w, e, s, n)
+
+
+def ensure_region(bounds, src_dir, cache_dir, buffer=0.5):
+    """Crop each FES2022 constituent to a whole-degree box around `bounds`
+    (lon_min, lon_max, lat_min, lat_max in -180..180 degrees) into a bbox-keyed
+    subdir <cache_dir>/<key>/fes2022b/ocean_tide_20241025/. Idempotent and
+    coverage-safe: the cache key encodes the crop box. Returns the keyed base dir."""
+    src_dir = pathlib.Path(src_dir)
+    key, (lon0, lon1, la0, la1) = _region_key(bounds, buffer)
+    base = pathlib.Path(cache_dir) / key
+    out_dir = base / "fes2022b" / "ocean_tide_20241025"
+    out_dir.mkdir(parents=True, exist_ok=True)
     for c in _CONSTITUENTS:
         name = f"{c}_fes2022.nc"
         src = src_dir / name
@@ -58,7 +70,7 @@ def ensure_region(bounds, src_dir, cache_dir, buffer=0.5):
                     ov.setncattr(a, sv.getncattr(a))
             ov[:] = lon[sx] if vn == "lon" else lat[sy] if vn == "lat" else sv[sy, sx]
         out.close(); ds.close()
-    return str(cache_dir)
+    return str(base)
 
 
 def predict_heights(lon, lat, unix_seconds, model_dir, cache_dir):
@@ -67,9 +79,9 @@ def predict_heights(lon, lat, unix_seconds, model_dir, cache_dir):
     lon = np.asarray(lon, float); lat = np.asarray(lat, float)
     t = np.asarray(unix_seconds, float)
     bounds = (float(lon.min()), float(lon.max()), float(lat.min()), float(lat.max()))
-    ensure_region(bounds, model_dir, cache_dir)
+    base = ensure_region(bounds, model_dir, cache_dir)
     z = _C.tide_elevations(
-        lon, lat, t, directory=str(cache_dir), model="FES2022",
+        lon, lat, t, directory=base, model="FES2022",
         type="drift", epoch=(1970, 1, 1, 0, 0, 0), standard="UTC",
         extrapolate=False,
     )
