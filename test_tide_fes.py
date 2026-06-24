@@ -28,6 +28,13 @@ def test_predict_heights_bahamas():
     assert resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e6 < 2000
 
 
+def test_seam_crossing_errors():
+    import pytest, tempfile
+    cache = tempfile.mkdtemp()
+    with pytest.raises(ValueError):
+        tide_fes.ensure_region((-0.5, 0.5, 50.0, 51.0), SRC, cache)  # crosses 0 deg
+
+
 def test_cache_coverage_widening():
     # Regression: a narrow region must not stale-cache and starve a later wider call.
     import numpy as np, datetime

@@ -31,7 +31,7 @@ Column-name overrides: `tide_predict(df, lat = "latitude", lon = "longitude", da
 |--------|---------|
 | `tide_height_m` | predicted height (m, mean-sea-level datum) at the event time |
 | `tide_slope` | `rising` / `falling` (sign of dz/dt) |
-| `hours_to_next_extreme` | hours to nearest predicted High/Low |
+| `hours_to_nearest_extreme` | hours to nearest predicted High/Low |
 | `nearest_extreme_type` | `H` / `L` |
 | `tidal_state` | factor `Low`/`Rising`/`High`/`Falling` (within ±93.125 min of an extreme → High/Low, else Rising/Falling) |
 

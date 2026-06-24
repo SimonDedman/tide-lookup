@@ -7,11 +7,15 @@ library(reticulate)
 
 .tide_state_from_series <- function(tau, h, half = 93.125 * 60) {
   # tau: seconds relative to event (0 = event), ascending; h: heights (m)
+  if (all(is.na(h))) return(list(state = NA_character_, slope = NA_character_,
+                                  hrs = NA_real_, type = NA_character_))
   i0 <- which.min(abs(tau))                       # index nearest event (grid centre)
   n <- length(h); is_max <- is_min <- logical(n)
+  if (n >= 3) {
   for (i in 2:(n - 1)) {
-    if (h[i] >= h[i - 1] && h[i] >= h[i + 1]) is_max[i] <- TRUE
-    if (h[i] <= h[i - 1] && h[i] <= h[i + 1]) is_min[i] <- TRUE
+    if (isTRUE(h[i] >= h[i - 1] && h[i] >= h[i + 1])) is_max[i] <- TRUE
+    if (isTRUE(h[i] <= h[i - 1] && h[i] <= h[i + 1])) is_min[i] <- TRUE
+  }
   }
   ext <- which(is_max | is_min)
   if (!length(ext)) return(list(state = NA_character_, slope = NA_character_,
@@ -52,7 +56,7 @@ tide_predict <- function(data,
   i0 <- which.min(abs(tau))
   data$tide_height_m         <- H[i0, ]
   data$tide_slope            <- vapply(res, `[[`, "", "slope")
-  data$hours_to_next_extreme <- vapply(res, `[[`, 0, "hrs")
+  data$hours_to_nearest_extreme <- vapply(res, `[[`, 0, "hrs")
   data$nearest_extreme_type  <- vapply(res, `[[`, "", "type")
   data$tidal_state <- factor(vapply(res, `[[`, "", "state"),
                              levels = c("Low", "Rising", "High", "Falling"))

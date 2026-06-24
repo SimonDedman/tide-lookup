@@ -27,7 +27,9 @@ def _bounds_360(bounds):
 def _region_key(bounds, buffer):
     """Round bounds (0..360 lon) OUT to whole degrees + buffer. The rounded box is
     BOTH the crop window and the cache key, so a cached region is guaranteed to cover
-    any point set whose bbox maps to the same key (correct idempotency)."""
+    any point set whose bbox maps to the same key (correct idempotency).
+    Note: point sets that cross the 0/360 longitude seam are not supported;
+    ensure_region() raises ValueError for such cases."""
     lon0, lon1, la0, la1 = _bounds_360(bounds)
     import math
     w = int(math.floor(lon0 - buffer)); e = int(math.ceil(lon1 + buffer))
@@ -39,9 +41,19 @@ def ensure_region(bounds, src_dir, cache_dir, buffer=0.5):
     """Crop each FES2022 constituent to a whole-degree box around `bounds`
     (lon_min, lon_max, lat_min, lat_max in -180..180 degrees) into a bbox-keyed
     subdir <cache_dir>/<key>/fes2022b/ocean_tide_20241025/. Idempotent and
-    coverage-safe: the cache key encodes the crop box. Returns the keyed base dir."""
+    coverage-safe: the cache key encodes the crop box. Returns the keyed base dir.
+
+    Note: point sets whose bounding box crosses the 0° or 180° (antimeridian)
+    longitude seam are not supported; this function raises ValueError in that case.
+    Split the data by hemisphere before calling."""
     src_dir = pathlib.Path(src_dir)
     key, (lon0, lon1, la0, la1) = _region_key(bounds, buffer)
+    if lon0 > lon1:
+        raise ValueError(
+            "tide-lookup: point set crosses the 0/360 longitude seam; "
+            "regional cropping across the seam is not supported. "
+            "Split the data by hemisphere."
+        )
     base = pathlib.Path(cache_dir) / key
     out_dir = base / "fes2022b" / "ocean_tide_20241025"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -77,6 +89,8 @@ def predict_heights(lon, lat, unix_seconds, model_dir, cache_dir):
     """Predict tide height (m, NaN where masked) at parallel arrays lon/lat/unix_seconds
     (drift mode: one time per point). Crops to the data bbox first, then synthesises."""
     lon = np.asarray(lon, float); lat = np.asarray(lat, float)
+    if np.any((lon < -180) | (lon > 360)):
+        raise ValueError("tide-lookup: longitude outside [-180, 360]")
     t = np.asarray(unix_seconds, float)
     bounds = (float(lon.min()), float(lon.max()), float(lat.min()), float(lat.max()))
     base = ensure_region(bounds, model_dir, cache_dir)
