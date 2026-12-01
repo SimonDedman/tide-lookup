@@ -8,7 +8,7 @@ library(reticulate)
 .tide_state_from_series <- function(tau, h, half = 93.125 * 60) {
   # tau: seconds relative to event (0 = event), ascending; h: heights (m)
   if (all(is.na(h))) return(list(state = NA_character_, slope = NA_character_,
-                                  hrs = NA_real_, type = NA_character_))
+                                  rate = NA_real_, hrs = NA_real_, type = NA_character_))
   i0 <- which.min(abs(tau))                       # index nearest event (grid centre)
   n <- length(h); is_max <- is_min <- logical(n)
   if (n >= 3) {
@@ -19,15 +19,21 @@ library(reticulate)
   }
   ext <- which(is_max | is_min)
   if (!length(ext)) return(list(state = NA_character_, slope = NA_character_,
-                                hrs = NA_real_, type = NA_character_))
+                                rate = NA_real_, hrs = NA_real_, type = NA_character_))
   j <- ext[which.min(abs(tau[ext] - tau[i0]))]    # nearest extreme to event
   type <- if (is_max[j]) "H" else "L"
   dt <- tau[j] - tau[i0]                           # +ve: extreme is in the future
   hrs <- dt / 3600
-  slope <- if (h[min(i0 + 1, n)] - h[max(i0 - 1, 1)] >= 0) "rising" else "falling"
+  # central difference at the event: signed rate of change of water level (m/hr).
+  # |rate| is the water-movement magnitude (near 0 at slack, max mid-cycle); its sign
+  # gives the flood/ebb direction that `slope` reports categorically.
+  ihi <- min(i0 + 1, n); ilo <- max(i0 - 1, 1)
+  rate <- if (ihi == ilo) NA_real_ else
+    (h[ihi] - h[ilo]) / ((tau[ihi] - tau[ilo]) / 3600)
+  slope <- if (h[ihi] - h[ilo] >= 0) "rising" else "falling"
   state <- if (abs(dt) <= half) (if (type == "H") "High" else "Low")
            else if (slope == "rising") "Rising" else "Falling"
-  list(state = state, slope = slope, hrs = hrs, type = type)
+  list(state = state, slope = slope, rate = rate, hrs = hrs, type = type)
 }
 
 tide_predict <- function(data,
@@ -56,6 +62,7 @@ tide_predict <- function(data,
   i0 <- which.min(abs(tau))
   data$tide_height_m         <- H[i0, ]
   data$tide_slope            <- vapply(res, `[[`, "", "slope")
+  data$tide_rate_m_per_hr    <- vapply(res, `[[`, 0, "rate")
   data$hours_to_nearest_extreme <- vapply(res, `[[`, 0, "hrs")
   data$nearest_extreme_type  <- vapply(res, `[[`, "", "type")
   data$tidal_state <- factor(vapply(res, `[[`, "", "state"),
