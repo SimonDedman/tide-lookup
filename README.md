@@ -1,5 +1,7 @@
 # tide-lookup
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24730260.svg)](https://doi.org/10.5281/zenodo.24730260)
+
 Predict tide height and tidal state (`Low` / `Rising` / `High` / `Falling`) for
 **any coordinates and datetime, anywhere on Earth**, from the global FES2022 ocean
 tide model — no nearby tide station required.
@@ -63,8 +65,9 @@ grids and a Python venv with pyTMD.
 
 ## Citation
 
-If you use tide-lookup, please cite it via [CITATION.cff](CITATION.cff) (GitHub's
-"Cite this repository" button). Predictions come from the FES2022 model and
+If you use tide-lookup, please cite it: DOI
+[10.5281/zenodo.24730260](https://doi.org/10.5281/zenodo.24730260) (all versions;
+Zenodo also lists a DOI per release), or use GitHub's "Cite this repository" button. Predictions come from the FES2022 model and
 pyTMD, so please also cite both, following the citation guidance on the
 [AVISO FES2022 product page](https://www.aviso.altimetry.fr) and in the
 [pyTMD documentation](https://github.com/tsutterley/pyTMD).

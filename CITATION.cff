@@ -7,6 +7,7 @@ authors:
     given-names: Simon
     orcid: "https://orcid.org/0000-0002-9108-972X"
 type: software
+doi: "10.5281/zenodo.24730260"
 license: MIT
 repository-code: "https://github.com/SimonDedman/tide-lookup"
 keywords:
