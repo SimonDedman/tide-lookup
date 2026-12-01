@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below, and also cite the FES2022 tide model and pyTMD (see README)."
+title: "tide-lookup: global tide height and tidal state for any coordinates and datetime"
+abstract: "Predicts tide height and a four-level tidal state (Low, Rising, High, Falling) for any latitude, longitude, and datetime from the global FES2022 ocean tide model via pyTMD, with an R interface."
+authors:
+  - family-names: Dedman
+    given-names: Simon
+    orcid: "https://orcid.org/0000-0002-9108-972X"
+type: software
+license: MIT
+repository-code: "https://github.com/SimonDedman/tide-lookup"
+keywords:
+  - tides
+  - FES2022
+  - pyTMD
+  - R
+  - oceanography

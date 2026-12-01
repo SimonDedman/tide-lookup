@@ -1,4 +1,4 @@
-source("/home/simon/Dropbox/Galway/Analysis/R/tide-lookup/tide_predict.R")
+source("tide_predict.R")  # run from the repo root
 d <- data.frame(lat = 24.42976, lon = -77.70591,
                 datetime = as.POSIXct("2023-03-20 12:00:00", tz = "America/New_York"))
 out <- tide_predict(d)

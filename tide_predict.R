@@ -3,7 +3,14 @@
 # matching the Saving The Blue drumline analysis. See SETUP.md.
 library(reticulate)
 
-.TIDE_PYDIR <- "/home/simon/Dropbox/Galway/Analysis/R/tide-lookup"
+# Directory holding tide_fes.py: option > env var > the folder this file was source()d from.
+.TIDE_PYDIR <- getOption("tide.pydir", Sys.getenv("TIDE_PYDIR", unset = local({
+  f <- tryCatch(sys.frame(1)$ofile, error = function(e) NULL)
+  if (is.null(f)) getwd() else dirname(normalizePath(f))
+})))
+
+# Root data dir: holds fes2022b/ (downloaded grids) and region_cache/ (auto-built).
+.tide_data_dir <- function() Sys.getenv("TIDE_DATA_DIR", unset = "~/tide-data")
 
 .tide_state_from_series <- function(tau, h, half = 93.125 * 60) {
   # tau: seconds relative to event (0 = event), ascending; h: heights (m)
@@ -39,12 +46,16 @@ library(reticulate)
 tide_predict <- function(data,
                          lat = "lat", lon = "lon", datetime = "datetime",
                          model_dir = getOption("tide.model_dir",
-                           "/home/simon/Documents/Si Work/Data/Tide/fes2022b/ocean_tide_extrapolated"),
+                           file.path(.tide_data_dir(), "fes2022b", "ocean_tide_extrapolated")),
                          cache_dir = getOption("tide.cache_dir",
-                           "/home/simon/Documents/Si Work/Data/Tide/region_cache"),
+                           file.path(.tide_data_dir(), "region_cache")),
                          venv = getOption("tide.venv", "~/.venvs/tide"),
                          window_h = 6.5, step_s = 300) {
   stopifnot(inherits(data[[datetime]], "POSIXct"))
+  model_dir <- path.expand(model_dir); cache_dir <- path.expand(cache_dir)
+  if (!dir.exists(model_dir))
+    stop("FES2022 grids not found at '", model_dir, "'. Set TIDE_DATA_DIR or ",
+         "options(tide.model_dir=); see SETUP.md.")
   use_virtualenv(venv, required = TRUE)
   tf <- import_from_path("tide_fes", path = .TIDE_PYDIR)
 

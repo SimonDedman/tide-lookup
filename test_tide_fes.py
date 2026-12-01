@@ -1,8 +1,12 @@
 import os, tempfile, datetime, resource
 import numpy as np, netCDF4
+import pytest
 import tide_fes
 
-SRC = "/home/simon/Documents/Si Work/Data/Tide/fes2022b/ocean_tide_extrapolated"
+SRC = os.path.join(os.path.expanduser(os.environ.get("TIDE_DATA_DIR", "~/tide-data")),
+                   "fes2022b", "ocean_tide_extrapolated")
+pytestmark = pytest.mark.skipif(not os.path.isdir(SRC),
+                                reason=f"FES2022 grids not found at {SRC}; set TIDE_DATA_DIR")
 
 
 def test_ensure_region_crops_small():

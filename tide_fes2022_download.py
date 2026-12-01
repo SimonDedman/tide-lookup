@@ -13,6 +13,7 @@ Usage:
     python tide_fes2022_download.py verify     # login + list remote files, no download
     python tide_fes2022_download.py download   # full download (run in background overnight)
 """
+import os
 import sys
 import netrc
 import ftplib
@@ -20,7 +21,8 @@ from pathlib import Path
 
 HOST = "ftp-access.aviso.altimetry.fr"
 REMOTE = "/auxiliary/tide_model/fes2022b/ocean_tide_extrapolated"
-DEST = Path("/home/simon/Documents/Si Work/Data/Tide")
+# Root data dir (grids land in DEST/fes2022b/...); same env var tide_predict.R reads.
+DEST = Path(os.environ.get("TIDE_DATA_DIR", "~/tide-data")).expanduser()
 
 
 def creds():

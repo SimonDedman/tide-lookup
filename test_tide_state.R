@@ -3,7 +3,7 @@
 # T = 12.42 * 3600 s (M2 period approximation)
 # tau grid matches tide_predict defaults: +-6.5 h at 300 s steps
 
-source("/home/simon/Dropbox/Galway/Analysis/R/tide-lookup/tide_predict.R")
+source("tide_predict.R")  # run from the repo root
 
 T_semi <- 12.42 * 3600                              # period (s)
 tau    <- seq(-6.5 * 3600, 6.5 * 3600, by = 300)   # 157-point grid

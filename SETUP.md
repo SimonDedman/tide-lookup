@@ -6,7 +6,7 @@ A clean venv with pyTMD (CPU-only; no GPU/dask needed):
 
 ```bash
 python3 -m venv ~/.venvs/tide
-~/.venvs/tide/bin/pip install -r /home/simon/Dropbox/Galway/Analysis/R/tide-lookup/requirements.txt
+~/.venvs/tide/bin/pip install -r requirements.txt   # from the repo root
 ```
 
 Reproduces the validated environment (pyTMD 3.0.8, netCDF4, numpy, xarray, pyproj,
@@ -30,36 +30,51 @@ machine ftp-access.aviso.altimetry.fr
 chmod 600 ~/.netrc
 ```
 
-## 3. Download the FES2022 grids
+## 3. Choose a data dir
+
+All data (grids ~11 GB, plus an auto-built regional cache) live under one root,
+read from the `TIDE_DATA_DIR` environment variable (default `~/tide-data`). Put it
+on a data drive, and set it for both R and the shell:
 
 ```bash
-cd /home/simon/Dropbox/Galway/Analysis/R/tide-lookup
+echo 'TIDE_DATA_DIR=/path/to/tide-data' >> ~/.Renviron          # R
+echo 'export TIDE_DATA_DIR=/path/to/tide-data' >> ~/.profile    # shell (downloader, pytest)
+```
+
+## 4. Download the FES2022 grids
+
+```bash
+cd path/to/tide-lookup
 ~/.venvs/tide/bin/python tide_fes2022_download.py verify     # check login + list files
 ~/.venvs/tide/bin/python tide_fes2022_download.py download   # ~11 GB; resumable (skips existing)
 ```
 
 Downloads (and auto-decompresses) both `ocean_tide_20241025` and
-`ocean_tide_extrapolated` into the data dir below. The **extrapolated** grids are
-the ones used (they fill shallow/coastal cells; without them coastal points return
-NaN). Edit `DEST` in `tide_fes2022_download.py` to change the location.
+`ocean_tide_extrapolated` into `$TIDE_DATA_DIR/fes2022b/`. The **extrapolated**
+grids are the ones used (they fill shallow/coastal cells; without them coastal
+points return NaN).
 
-## 4. Paths
+## 5. Paths
 
 | what | default | override |
 |------|---------|----------|
-| model grids | `/home/simon/Documents/Si Work/Data/Tide/fes2022b/ocean_tide_extrapolated` | `options(tide.model_dir=)` or `model_dir=` arg |
-| regional cache | `/home/simon/Documents/Si Work/Data/Tide/region_cache` | `options(tide.cache_dir=)` or `cache_dir=` arg |
+| model grids | `$TIDE_DATA_DIR/fes2022b/ocean_tide_extrapolated` | `options(tide.model_dir=)` or `model_dir=` arg |
+| regional cache | `$TIDE_DATA_DIR/region_cache` | `options(tide.cache_dir=)` or `cache_dir=` arg |
+| Python core (`tide_fes.py`) | folder `tide_predict.R` was sourced from | `options(tide.pydir=)` or `TIDE_PYDIR` env var |
 | venv | `~/.venvs/tide` | `options(tide.venv=)` or `venv=` arg |
 
 The regional cache is built automatically on first use per region (bbox-keyed
 subdirs); it is safe to delete (`region_cache/`) to reclaim space — it rebuilds.
 The grids dir is large; keep it on a data drive, not the OS disk.
 
-## 5. Verify
+## 6. Verify
+
+From the repo root:
 
 ```bash
-~/.venvs/tide/bin/python -m pytest /home/simon/Dropbox/Galway/Analysis/R/tide-lookup/test_tide_fes.py -v
-cd /home/simon/Dropbox/Galway/Analysis/R/tide-lookup && Rscript test_tide_predict.R
+~/.venvs/tide/bin/python -m pytest test_tide_fes.py -v
+Rscript test_tide_predict.R
+Rscript test_tide_state.R
 ```
 
-Expected: pytest 3 passed; the R test prints `PASS: state= ... height= ... m`.
+Expected: pytest 4 passed (skipped if the grids aren't found); the R test prints `PASS: state= ... height= ... m`.

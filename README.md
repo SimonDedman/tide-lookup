@@ -13,7 +13,7 @@ Virginia Key: high/low **phase matches within ~8–23 minutes**.
 ## Quick start (R)
 
 ```r
-source("/home/simon/Dropbox/Galway/Analysis/R/tide-lookup/tide_predict.R")
+source("path/to/tide-lookup/tide_predict.R")   # finds tide_fes.py beside it
 
 df <- data.frame(
   lat      = 24.42976,
@@ -31,6 +31,7 @@ Column-name overrides: `tide_predict(df, lat = "latitude", lon = "longitude", da
 |--------|---------|
 | `tide_height_m` | predicted height (m, mean-sea-level datum) at the event time |
 | `tide_slope` | `rising` / `falling` (sign of dz/dt) |
+| `tide_rate_m_per_hr` | signed rate of change of water level at the event (m/hr); near 0 at slack, largest mid-cycle |
 | `hours_to_nearest_extreme` | hours to nearest predicted High/Low |
 | `nearest_extreme_type` | `H` / `L` |
 | `tidal_state` | factor `Low`/`Rising`/`High`/`Falling` (within ±93.125 min of an extreme → High/Low, else Rising/Falling) |
@@ -53,9 +54,23 @@ master grids — hence "anywhere".
 - `tide_fes2022_download.py` — one-time AVISO FES2022 downloader
 - `requirements.txt` — pinned Python deps
 - `SETUP.md` — one-time setup (venv, AVISO download, paths)
-- `test_tide_fes.py`, `test_tide_predict.R` — tests
+- `test_tide_fes.py`, `test_tide_predict.R`, `test_tide_state.R` — tests
 
 ## Setup
 
 One-time only — see [SETUP.md](SETUP.md). Needs an AVISO+ account for the FES2022
 grids and a Python venv with pyTMD.
+
+## Citation
+
+If you use tide-lookup, please cite it via [CITATION.cff](CITATION.cff) (GitHub's
+"Cite this repository" button). Predictions come from the FES2022 model and
+pyTMD, so please also cite both, following the citation guidance on the
+[AVISO FES2022 product page](https://www.aviso.altimetry.fr) and in the
+[pyTMD documentation](https://github.com/tsutterley/pyTMD).
+
+## Licence
+
+Code: [MIT](LICENSE). The FES2022 grids are **not** included and are not
+covered by this licence: they are distributed by AVISO+ under their own terms,
+and each user must register and download them (see SETUP.md).
